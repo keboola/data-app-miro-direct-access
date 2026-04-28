@@ -78,3 +78,77 @@ def list_crashes(
             vehicle_type_code_1=r.get("VEHICLE_TYPE_CODE_1"),
         ))
     return CrashListResponse(rows=out, truncated=truncated, limit=LIMIT)
+
+
+import uuid
+from fastapi import status
+from app.models import CrashIn
+from app.validation import (
+    escape_sql_text,
+    parse_float,
+    parse_int,
+    parse_time,
+)
+
+
+def _us_date(iso: str) -> str:
+    """Convert ISO YYYY-MM-DD → MM/DD/YYYY (the format already in the table)."""
+    d = parse_date(iso, "crash_date")
+    return d.strftime("%m/%d/%Y")
+
+
+def _hhmm(iso: str) -> str:
+    t = parse_time(iso, "crash_time")
+    return t.strftime("%H:%M")
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_crash(payload: CrashIn) -> dict[str, str]:
+    try:
+        borough = parse_borough(payload.borough)
+        crash_date = _us_date(payload.crash_date)
+        crash_time = _hhmm(payload.crash_time)
+        lat = parse_float(payload.latitude, "latitude")
+        lng = parse_float(payload.longitude, "longitude")
+        zip_code = escape_sql_text(payload.zip_code or "", "zip_code")
+        on_street = escape_sql_text(payload.on_street_name or "", "on_street_name")
+        counts = {
+            "NUMBER_OF_PERSONS_INJURED":     parse_int(payload.persons_injured, "persons_injured"),
+            "NUMBER_OF_PERSONS_KILLED":      parse_int(payload.persons_killed, "persons_killed"),
+            "NUMBER_OF_PEDESTRIANS_INJURED": parse_int(payload.pedestrians_injured, "pedestrians_injured"),
+            "NUMBER_OF_PEDESTRIANS_KILLED":  parse_int(payload.pedestrians_killed, "pedestrians_killed"),
+            "NUMBER_OF_CYCLIST_INJURED":     parse_int(payload.cyclist_injured, "cyclist_injured"),
+            "NUMBER_OF_CYCLIST_KILLED":      parse_int(payload.cyclist_killed, "cyclist_killed"),
+            "NUMBER_OF_MOTORIST_INJURED":    parse_int(payload.motorist_injured, "motorist_injured"),
+            "NUMBER_OF_MOTORIST_KILLED":     parse_int(payload.motorist_killed, "motorist_killed"),
+        }
+    except ValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    collision_id = uuid.uuid4().hex
+    location = f"({lat}, {lng})"
+
+    columns = [
+        "COLLISION_ID", "CRASH_DATE", "CRASH_TIME", "BOROUGH",
+        "ZIP_CODE", "LATITUDE", "LONGITUDE", "LOCATION",
+        "ON_STREET_NAME",
+        *counts.keys(),
+    ]
+    values = [
+        f"'{collision_id}'",
+        f"'{crash_date}'",
+        f"'{crash_time}'",
+        f"'{borough}'",
+        f"'{zip_code}'" if zip_code else "''",
+        f"'{lat}'",
+        f"'{lng}'",
+        f"'{location}'",
+        f"'{on_street}'",
+        *[f"'{v}'" for v in counts.values()],
+    ]
+    cols_sql = ", ".join(f'"{c}"' for c in columns)
+    vals_sql = ", ".join(values)
+    sql = f'INSERT INTO "out.c-data-app"."mvc-crashes" ({cols_sql}) VALUES ({vals_sql})'
+    storage.execute(sql)
+
+    return {"collision_id": collision_id}
