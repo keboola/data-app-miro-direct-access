@@ -8,11 +8,15 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api import crashes as crashes_api
+
 STATIC_DIR = Path(__file__).parent / "static"
 
 app = FastAPI(title="MVC Crashes Data App")
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+app.include_router(crashes_api.router)
 
 
 @app.get("/", include_in_schema=False)
