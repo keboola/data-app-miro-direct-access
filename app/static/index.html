@@ -1,1 +1,101 @@
-<!doctype html><title>placeholder</title>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MVC Crashes</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/vendor/leaflet.css">
+</head>
+<body>
+  <header>
+    <h1>MVC Crashes</h1>
+    <nav>
+      <button data-tab="explore" class="active">Explore</button>
+      <button data-tab="add">Add crash</button>
+    </nav>
+  </header>
+
+  <section id="tab-explore" class="tab active">
+    <div class="filters">
+      <label>Borough
+        <select id="f-borough">
+          <option value="">All</option>
+          <option>BRONX</option>
+          <option>BROOKLYN</option>
+          <option>MANHATTAN</option>
+          <option>QUEENS</option>
+          <option>STATEN ISLAND</option>
+        </select>
+      </label>
+      <label>From <input type="date" id="f-from"></label>
+      <label>To   <input type="date" id="f-to"></label>
+      <button id="f-reload">Reload</button>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">Persons injured</div><div id="kpi-injured" class="kpi-value">—</div></div>
+      <div class="kpi"><div class="kpi-label">Persons killed</div> <div id="kpi-killed"  class="kpi-value">—</div></div>
+      <div class="kpi"><div class="kpi-label">Total crashes</div>  <div id="kpi-total"   class="kpi-value">—</div></div>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="charts">
+      <div class="chart-card"><canvas id="c-by-day"></canvas></div>
+      <div class="chart-card"><canvas id="c-by-borough"></canvas></div>
+    </div>
+    <div class="charts">
+      <div class="chart-card wide"><canvas id="c-top-factors"></canvas></div>
+    </div>
+  </section>
+
+  <section id="tab-add" class="tab">
+    <form id="crash-form">
+      <label>Crash date <input type="date" name="crash_date" required></label>
+      <label>Crash time <input type="time" name="crash_time" required></label>
+      <label>Borough
+        <select name="borough" required>
+          <option value="">—</option>
+          <option>BRONX</option><option>BROOKLYN</option><option>MANHATTAN</option>
+          <option>QUEENS</option><option>STATEN ISLAND</option>
+        </select>
+      </label>
+      <label>Latitude  <input type="number" step="any" name="latitude" required></label>
+      <label>Longitude <input type="number" step="any" name="longitude" required></label>
+      <label>ZIP code <input type="text" name="zip_code" pattern="\d*"></label>
+      <label>On street name <input type="text" name="on_street_name" maxlength="200"></label>
+
+      <fieldset>
+        <legend>Persons</legend>
+        <label>Injured <input type="number" name="persons_injured" min="0" value="0"></label>
+        <label>Killed  <input type="number" name="persons_killed"  min="0" value="0"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Pedestrians</legend>
+        <label>Injured <input type="number" name="pedestrians_injured" min="0" value="0"></label>
+        <label>Killed  <input type="number" name="pedestrians_killed"  min="0" value="0"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Cyclists</legend>
+        <label>Injured <input type="number" name="cyclist_injured" min="0" value="0"></label>
+        <label>Killed  <input type="number" name="cyclist_killed"  min="0" value="0"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Motorists</legend>
+        <label>Injured <input type="number" name="motorist_injured" min="0" value="0"></label>
+        <label>Killed  <input type="number" name="motorist_killed"  min="0" value="0"></label>
+      </fieldset>
+
+      <button type="submit">Add crash</button>
+      <div id="form-status"></div>
+    </form>
+  </section>
+
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <script src="/static/vendor/leaflet.js"></script>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
